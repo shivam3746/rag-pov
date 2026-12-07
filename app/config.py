@@ -8,10 +8,12 @@ class Settings(BaseSettings):
     aws_access_key_id: str = ""
     aws_secret_access_key: str = ""
     s3_bucket_name: str = ""
+    s3_bucket_region: str = ""
     database_url: str = ""
     bedrock_embed_model: str = "amazon.titan-embed-text-v2:0"
     bedrock_chat_model: str = "us.amazon.ergo-1.0"
     embed_dimension: int = 1024
+    max_upload_bytes:int=10485760
     pinecone_api_key: str = ""
     pinecone_index_name: str = "rag-pov-26-index"
     pinecone_cloud: str = "aws"

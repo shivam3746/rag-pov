@@ -1,4 +1,4 @@
-"""Initialize Atlas tables in Render PostgreSQL from infra/schema.sql.
+"""Initialize the application tables in PostgreSQL from infra/schema.sql.
 
 Usage (from project root): python scripts/init_db.py
 Safe to rerun: the supplied schema uses CREATE ... IF NOT EXISTS.
@@ -13,7 +13,11 @@ import os
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / '.env')
 SCHEMA = ROOT / 'infra' / 'schema.sql'
-REQUIRED = ('documents', 'feedback', 'audit_events', 'approvals', 'chat_messages')
+REQUIRED = (
+    'documents', 'feedback', 'audit_events', 'approvals', 'chat_messages',
+    'carbon_firms', 'carbon_sites', 'carbon_obligations', 'carbon_factors',
+    'carbon_evidence', 'carbon_electricity',
+)
 
 
 def main():

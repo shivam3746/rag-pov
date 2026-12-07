@@ -33,3 +33,72 @@ CREATE TABLE IF NOT EXISTS chat_messages (
  created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS chat_messages_session_idx ON chat_messages(tenant_id,conversation_id,id DESC);
+
+CREATE TABLE IF NOT EXISTS carbon_firms (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ tenant_id text NOT NULL,
+ name text NOT NULL,
+ registration_country text NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ UNIQUE (tenant_id, name, registration_country)
+);
+
+CREATE TABLE IF NOT EXISTS carbon_sites (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ firm_id uuid NOT NULL REFERENCES carbon_firms(id),
+ name text NOT NULL,
+ country text NOT NULL,
+ region text NOT NULL,
+ UNIQUE (firm_id, id),
+ UNIQUE (firm_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS carbon_obligations (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ firm_id uuid NOT NULL REFERENCES carbon_firms(id),
+ jurisdiction text NOT NULL,
+ framework text NOT NULL,
+ reporting_year integer NOT NULL,
+ UNIQUE (firm_id, jurisdiction, framework, reporting_year)
+);
+
+CREATE TABLE IF NOT EXISTS carbon_factors (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ firm_id uuid NOT NULL REFERENCES carbon_firms(id),
+ country text NOT NULL,
+ region text NOT NULL DEFAULT '',
+ factor_year integer NOT NULL,
+ kg_co2e_per_kwh numeric(18,10) NOT NULL CHECK (kg_co2e_per_kwh >= 0),
+ source_title text NOT NULL,
+ source_url text NOT NULL,
+ source_version text NOT NULL,
+ UNIQUE (firm_id, id),
+ UNIQUE (firm_id, country, region, factor_year, source_title, source_version)
+);
+
+CREATE TABLE IF NOT EXISTS carbon_evidence (
+ document_id uuid PRIMARY KEY REFERENCES documents(id),
+ firm_id uuid NOT NULL REFERENCES carbon_firms(id),
+ UNIQUE (firm_id, document_id)
+);
+
+CREATE TABLE IF NOT EXISTS carbon_electricity (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ firm_id uuid NOT NULL REFERENCES carbon_firms(id),
+ site_id uuid NOT NULL,
+ factor_id uuid NOT NULL,
+ evidence_id uuid NOT NULL,
+ evidence_page integer NOT NULL CHECK (evidence_page > 0),
+ meter text NOT NULL,
+ period date NOT NULL CHECK (EXTRACT(DAY FROM period) = 1),
+ kwh numeric(18,6) NOT NULL CHECK (kwh >= 0),
+ status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+ reviewer text,
+ reviewed_at timestamptz,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ FOREIGN KEY (firm_id, site_id) REFERENCES carbon_sites(firm_id, id),
+ FOREIGN KEY (firm_id, factor_id) REFERENCES carbon_factors(firm_id, id),
+ FOREIGN KEY (firm_id, evidence_id) REFERENCES carbon_evidence(firm_id, document_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS carbon_electricity_active_period
+ ON carbon_electricity(firm_id, site_id, period, lower(meter)) WHERE status <> 'rejected';

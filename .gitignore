@@ -161,6 +161,10 @@ ENV/
 env.bak/
 venv.bak/
 
+# React frontend
+/frontend/node_modules/
+/frontend/dist/
+
 # Spyder project settings
 .spyderproject
 .spyproject
